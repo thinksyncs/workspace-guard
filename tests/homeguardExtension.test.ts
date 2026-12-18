@@ -159,19 +159,19 @@ describe("activateHomeguardExtension", () => {
   });
 
   it("detects home folders added to a multi-root workspace", async () => {
+    const homeDir = await mkdtemp(path.join(tmpdir(), "homeguard-multi-"));
+    tempDirs.push(homeDir);
     const { host, emitChange, removedFolders } = await createHost({
-      workspaceFolders: [{ uri: { fsPath: "/Users/akira/work/projectA" } }]
+      homeDir,
+      env: { HOME: homeDir },
+      platform: process.platform === "win32" ? "win32" : "darwin",
+      workspaceFolders: [{ uri: { fsPath: path.join(homeDir, "work", "projectA") } }]
     });
 
-    const activation = await activateHomeguardExtension(host, {
-      mode: "block"
-    });
-    await emitChange({
-      added: [{ uri: { fsPath: "/Users/akira" } }],
-      removed: []
-    });
+    const activation = await activateHomeguardExtension(host, { mode: "block" });
+    await emitChange({ added: [{ uri: { fsPath: homeDir } }], removed: [] });
 
-    expect(removedFolders).toContain("/Users/akira");
+    expect(removedFolders).toContain(homeDir);
     activation.dispose();
   });
 
