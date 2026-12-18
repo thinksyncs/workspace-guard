@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { EventEmitter } from "node:events";
 import { tmpdir } from "node:os";
+import path from "node:path";
 
 import { buildCliExecutionPlan, runHomeguardCode } from "../src";
 
@@ -224,7 +225,7 @@ describe("runHomeguardCode", () => {
     }));
     expect(spawnCommand).toHaveBeenCalledWith(
       "code",
-      [`${tmpdir()}/vscode-home-escape-2026-03-09T10-11-12-000Z`],
+      [path.join(tmpdir(), "vscode-home-escape-2026-03-09T10-11-12-000Z")],
       { stdio: "inherit" }
     );
   });
