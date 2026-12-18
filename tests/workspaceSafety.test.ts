@@ -257,9 +257,10 @@ describe("createWorkspaceSafetyGuard", () => {
     const homeDir = path.join(sandbox, "home");
     const linkedHome = path.join(sandbox, "linked-home");
     await mkdir(homeDir, { recursive: true });
-    await symlink(homeDir, linkedHome);
+    await symlink(homeDir, linkedHome, process.platform === "win32" ? "junction" : "dir");
     const { host, openedFolders, removedFolders } = await createHost({
       homeDir,
+      platform: process.platform,
       env: { HOME: homeDir },
       workspaceFolders: [{ uri: { fsPath: linkedHome } }],
       showWarningMessage: vi.fn(async (_message: string, ...items: string[]) => {
@@ -288,6 +289,7 @@ describe("createWorkspaceSafetyGuard", () => {
     const homeDir = path.join(sandbox, "home");
     const { host, openedFolders, removedFolders } = await createHost({
       homeDir,
+      platform: process.platform,
       env: { HOME: homeDir },
       workspaceFolders: [{ uri: { fsPath: homeDir } }],
       showWarningMessage: vi.fn(async (_message: string, ...items: string[]) => {

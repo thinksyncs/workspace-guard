@@ -9,3 +9,6 @@ export * from "./core/workspaceSafety";
 export * from "./cli/homeguardCode";
 export * from "./extension/homeguardExtension";
 export * from "./extension/workspaceSafetyGuard";
+export * from "./core/workspaceScan";
+export * from "./core/formatScan";
+export * from "./core/scanPolicy";

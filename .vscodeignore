@@ -1,0 +1,10 @@
+.github/**
+.beads/**
+tests/**
+dist/tests/**
+dist/vitest.config.js
+src/**
+tsconfig.json
+vitest.config.ts
+AGENTS.md
+**/*.map

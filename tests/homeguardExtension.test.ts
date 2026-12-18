@@ -113,6 +113,7 @@ describe("activateHomeguardExtension", () => {
     const escapeDir = path.join(homeDir, "work", "_escape");
     const { host, openedFolders, removedFolders, infos } = await createHost({
       homeDir,
+      platform: process.platform,
       workspaceFolders: [{ uri: { fsPath: homeDir } }],
       env: { HOME: homeDir }
     });
@@ -139,9 +140,10 @@ describe("activateHomeguardExtension", () => {
     const homeDir = path.join(sandbox, "home");
     const linkedHome = path.join(sandbox, "linked-home");
     await mkdir(homeDir, { recursive: true });
-    await symlink(homeDir, linkedHome);
+    await symlink(homeDir, linkedHome, process.platform === "win32" ? "junction" : "dir");
     const { host, openedFolders, removedFolders } = await createHost({
       homeDir,
+      platform: process.platform,
       workspaceFolders: [{ uri: { fsPath: linkedHome } }],
       env: { HOME: homeDir }
     });
@@ -159,19 +161,19 @@ describe("activateHomeguardExtension", () => {
   });
 
   it("detects home folders added to a multi-root workspace", async () => {
+    const homeDir = await mkdtemp(path.join(tmpdir(), "homeguard-multi-"));
+    tempDirs.push(homeDir);
     const { host, emitChange, removedFolders } = await createHost({
-      workspaceFolders: [{ uri: { fsPath: "/Users/akira/work/projectA" } }]
+      homeDir,
+      platform: process.platform,
+      env: { HOME: homeDir },
+      workspaceFolders: [{ uri: { fsPath: path.join(homeDir, "work", "projectA") } }]
     });
 
-    const activation = await activateHomeguardExtension(host, {
-      mode: "block"
-    });
-    await emitChange({
-      added: [{ uri: { fsPath: "/Users/akira" } }],
-      removed: []
-    });
+    const activation = await activateHomeguardExtension(host, { mode: "block" });
+    await emitChange({ added: [{ uri: { fsPath: homeDir } }], removed: [] });
 
-    expect(removedFolders).toContain("/Users/akira");
+    expect(removedFolders).toContain(homeDir);
     activation.dispose();
   });
 
@@ -244,6 +246,7 @@ describe("createHomeguardCommandHandlers", () => {
     const homeDir = path.join(sandbox, "home");
     const { host, openedFolders } = await createHost({
       homeDir,
+      platform: process.platform,
       env: { HOME: homeDir }
     });
     const handlers = createHomeguardCommandHandlers(host, {
