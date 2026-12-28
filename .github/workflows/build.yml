@@ -10,7 +10,54 @@ permissions:
   contents: read
 
 jobs:
+  scope:
+    name: Select extension tests
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_type == 'branch' && !github.event.created && !github.event.deleted)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      heavy: ${{ steps.plan.outputs.heavy }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select from the complete diff
+        id: plan
+        continue-on-error: true
+        shell: python3 -I {0}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          import os
+          import subprocess
+
+          def git(*args):
+              return subprocess.check_output(["git", *args])
+
+          # Only explicit exclusions may skip a check. Missing output runs it.
+          base, head = os.environ["BASE"], os.environ["HEAD_SHA"]
+          if os.environ["GITHUB_EVENT_NAME"] == "pull_request":
+              bases = git("merge-base", "--all", base, head).splitlines()
+              if len(bases) != 1:
+                  raise SystemExit(0)
+              base = bases[0].decode()
+          raw = git("diff", "--name-only", "-z", "--no-renames",
+                    "--ignore-submodules=none", base, head, "--")
+          if not raw:
+              raise SystemExit(0)
+          paths = set(os.fsdecode(raw[:-1]).split("\0"))
+          if all(p in {"AGENTS.md", "spec.md", "workspace-guard-spec-v0.2.md", "README.md"}
+                 or p.startswith(".beads/") for p in paths):
+              with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                  print("heavy=skip", file=out)
+
   test-and-build:
+    needs: scope
+    if: ${{ !cancelled() && (needs.scope.result != 'success' || needs.scope.outputs.heavy != 'skip') }}
     name: Test and Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
